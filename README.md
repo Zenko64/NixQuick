@@ -20,8 +20,9 @@
 <hr>
 
 
-https://github.com/user-attachments/assets/62ffb655-a05e-4175-a3fa-40c00403a144
+https://github.com/user-attachments/assets/62ffb655-a05e-4175-a3fa-40c00403a144  
 
+[Older RnD Repo (For HackClub Reviewers)](https://github.com/Zenko64/NixOld)
 
 ## Introduction
 
