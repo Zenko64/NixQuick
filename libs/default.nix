@@ -1,3 +1,0 @@
-{
-  mkTheme = import ./mkTheme.nix;
-}
