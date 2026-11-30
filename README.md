@@ -1,45 +1,77 @@
-# NixQuick
+<div align="center">
+  <img src="_assets/logo.svg" width="128" alt="NixQuick Logo">
+  <h1>NixQuick</h1>
+  <p><i>Simple multi-host NixOS config. NixOS 26.05 stable.</i></p>
+</div>
 
-A plain NixOS flake: NixOS 26.05 stable, COSMIC desktop, Home Manager. No frameworks.
-
-## Layout
+## How it fits together
 
 ```
-flake.nix                               inputs + the one machine
-hosts/desktop/configuration.nix         system: boot, desktop, user, nix settings
-hosts/desktop/home.nix                  your apps and dotfiles (Home Manager)
-hosts/desktop/hardware-configuration.nix  disks/hardware (generated per machine)
+flake.nix            lists your machines (mkHost "name" "system")
+hosts/<name>/        one folder per machine: turn features on with `local.*`
+homes/<user>/        Home Manager per user: apps, dotfiles, keybinds
+modules/             the features (all plain NixOS modules)
+  core.nix             nix settings, firewall, Home Manager
+  boot.nix             systemd-boot, Secure Boot, boot splash
+  server.nix           hardened server defaults
+  desktop/
+    default.nix        audio, network, fonts (on when any desktop is on)
+    cosmic.nix         COSMIC
+    hyprland/          Hyprland + caelestia or ashell shell
+    greeter.nix        login screen
+    theme.nix          Stylix theming
+    themes.nix         the theme list
+packages/bootTheme/  Plymouth boot animation
 ```
 
-That's the whole flow: `flake.nix` → `configuration.nix` → `home.nix`.
+Flow: `flake.nix` → `hosts/<name>` → `modules/` (switched on by `local.*` options) → `homes/<user>`.
+
+## Options
+
+```nix
+local = {
+  desktop = {
+    cosmic.enable = true;
+    hyprland.enable = true;          # both can be on, pick at login
+    hyprland.shell = "caelestia";    # "caelestia" | "ashell" | null
+    greeter = "cosmic";              # "cosmic" | "tuigreet" | "regreet"
+    theme = "catppuccin-mocha";      # any name in modules/desktop/themes.nix
+    wallpaper = ./wall.png;          # optional, overrides the theme's image
+  };
+  boot.splash = true;
+  boot.secureBoot = true;            # Lanzaboote, enrolls keys automatically
+  server.enable = true;
+  server.trustedIPs = [ "192.168.0.0/24" ];
+};
+```
+
+## Themes
+
+`catppuccin-mocha` `catppuccin-macchiato` `catppuccin-frappe` `catppuccin-latte`
+`tokyo-night-dark` `tokyo-night-storm` `tokyo-night-moon` `tokyo-night-light`
+`gruvbox-dark`
+
+Add one by adding an entry to `modules/desktop/themes.nix`.
 
 ## First use
 
 ```sh
-git clone -b <this-branch> https://github.com/Zenko64/NixQuick.git ~/nixos
-cd ~/nixos
-
-# 1. Use your real hardware config
+git clone -b <this-branch> https://github.com/Zenko64/NixQuick.git ~/nixos && cd ~/nixos
 cp /etc/nixos/hardware-configuration.nix hosts/desktop/
-
-# 2. Edit hostname, username, timezone in configuration.nix and git name/email in home.nix
-
-# 3. Apply
+# edit hosts/desktop/default.nix (user, timezone) and homes/user/home.nix (git name/email)
 sudo nixos-rebuild switch --flake .#desktop
 ```
 
-> `system.stateVersion` is set to `26.05`. If your current install was made with
-> an older release, set it to the value in your existing `/etc/nixos/configuration.nix`.
+`system.stateVersion` is `26.05`. If your install is older, use the value from your old
+`/etc/nixos/configuration.nix`.
 
 ## Everyday
 
-| Want to…                | Do this                                              |
-|-------------------------|------------------------------------------------------|
-| Add a system package    | `environment.systemPackages` in `configuration.nix`  |
-| Add a user app          | `home.packages` in `home.nix`                        |
-| Apply changes           | `sudo nixos-rebuild switch --flake .#desktop`        |
-| Update packages         | `nix flake update` then rebuild                      |
-| Roll back               | pick an older entry at boot, or `sudo nixos-rebuild switch --rollback` |
-
-Adding a second machine: copy `hosts/desktop` to `hosts/<name>` and add another
-entry under `nixosConfigurations` in `flake.nix`.
+| Want to…              | Do this                                           |
+|-----------------------|---------------------------------------------------|
+| Add a machine         | `hosts/<name>/default.nix` + one line in `flake.nix` |
+| Add a user app        | `home.packages` in `homes/<user>/home.nix`        |
+| Add a system package  | `environment.systemPackages` in the host file     |
+| Apply                 | `sudo nixos-rebuild switch --flake .#<name>`      |
+| Update                | `nix flake update`, then apply                    |
+| Roll back             | older boot entry, or `sudo nixos-rebuild switch --rollback` |
